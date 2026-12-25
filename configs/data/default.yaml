@@ -1,0 +1,7 @@
+repo_id: levgik/Tatneft-uniform
+data_dir: data
+batch_size: 48
+image_size: 224
+num_workers: 4
+grayscale_prob: 0.25
+use_dvc: true

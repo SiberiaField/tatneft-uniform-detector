@@ -1,0 +1,7 @@
+model_path: artifacts/efficientnet_b0_uniform.onnx
+input_path: data/val/in_uniform
+output_path: artifacts/predictions.csv
+image_size: 224
+threshold: 0.5
+batch_size: 32
+use_cuda: false

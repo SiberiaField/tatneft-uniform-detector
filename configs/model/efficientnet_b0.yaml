@@ -1,0 +1,4 @@
+num_classes: 1
+pretrained: true
+frozen_layers: 2
+feature_dropout_prob: 0.2

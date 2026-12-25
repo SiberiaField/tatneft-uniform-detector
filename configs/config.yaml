@@ -1,0 +1,10 @@
+defaults:
+  - data: default
+  - model: efficientnet_b0
+  - train: default
+  - logging: mlflow
+  - export: default
+  - infer: default
+  - _self_
+
+seed: 67
