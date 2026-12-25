@@ -1,0 +1,105 @@
+"""Convert an ONNX EfficientNet-B0 model into a TensorRT engine."""
+
+from pathlib import Path
+
+import fire
+
+DEFAULT_WORKSPACE_MB = 1024
+DEFAULT_MIN_BATCH = 1
+DEFAULT_OPT_BATCH = 8
+DEFAULT_MAX_BATCH = 32
+DEFAULT_IMAGE_SIZE = 224
+BYTES_PER_MB = 1024 * 1024
+
+
+def export_to_tensorrt(
+    onnx_path: str | Path,
+    output_path: str | Path,
+    fp16: bool = True,
+    workspace_mb: int = DEFAULT_WORKSPACE_MB,
+    min_batch: int = DEFAULT_MIN_BATCH,
+    opt_batch: int = DEFAULT_OPT_BATCH,
+    max_batch: int = DEFAULT_MAX_BATCH,
+    image_size: int = DEFAULT_IMAGE_SIZE,
+    verbose: bool = False,
+) -> Path:
+    """Build a serialized TensorRT engine from an ONNX model.
+
+    Args:
+        onnx_path: Path to the source ``.onnx`` model.
+        output_path: Destination path for the serialized ``.engine`` file.
+        fp16: Enable FP16 precision when supported by the target GPU.
+        workspace_mb: Maximum TensorRT workspace memory pool size in MB.
+        min_batch: Minimum batch size for dynamic-batch optimization profiles.
+        opt_batch: Optimal batch size for dynamic-batch optimization profiles.
+        max_batch: Maximum batch size for dynamic-batch optimization profiles.
+        image_size: Spatial input size (height and width).
+        verbose: Enable verbose TensorRT logging.
+
+    Returns:
+        Path to the saved TensorRT engine file.
+    """
+    try:
+        import tensorrt as trt
+    except ImportError as exc:
+        raise ImportError(
+            "TensorRT is not installed. Install it with "
+            "`uv sync --extra tensorrt` on a compatible CUDA environment."
+        ) from exc
+
+    source_path = Path(onnx_path)
+    if not source_path.is_file():
+        raise FileNotFoundError(f"ONNX model not found: {source_path}")
+
+    target_path = Path(output_path)
+    target_path.parent.mkdir(parents=True, exist_ok=True)
+
+    severity = trt.Logger.VERBOSE if verbose else trt.Logger.WARNING
+    logger = trt.Logger(severity)
+    builder = trt.Builder(logger)
+    network_flags = 1 << int(trt.NetworkDefinitionCreationFlag.EXPLICIT_BATCH)
+    network = builder.create_network(network_flags)
+    parser = trt.OnnxParser(network, logger)
+
+    if not parser.parse_from_file(str(source_path)):
+        errors = [str(parser.get_error(i)) for i in range(parser.num_errors)]
+        joined_errors = "\n".join(errors)
+        raise RuntimeError(
+            f"Failed to parse ONNX model {source_path}:\n{joined_errors}"
+        )
+
+    config = builder.create_builder_config()
+    config.set_memory_pool_limit(
+        trt.MemoryPoolType.WORKSPACE,
+        workspace_mb * BYTES_PER_MB,
+    )
+
+    if fp16 and builder.platform_has_fast_fp16:
+        config.set_flag(trt.BuilderFlag.FP16)
+
+    input_tensor = network.get_input(0)
+    if input_tensor.shape[0] == -1:
+        profile = builder.create_optimization_profile()
+        min_shape = (min_batch, 3, image_size, image_size)
+        opt_shape = (opt_batch, 3, image_size, image_size)
+        max_shape = (max_batch, 3, image_size, image_size)
+        profile.set_shape(input_tensor.name, min_shape, opt_shape, max_shape)
+        config.add_optimization_profile(profile)
+
+    serialized_engine = builder.build_serialized_network(network, config)
+    if serialized_engine is None:
+        raise RuntimeError(
+            f"TensorRT failed to build serialized engine for {source_path}."
+        )
+
+    target_path.write_bytes(bytes(serialized_engine))
+    return target_path
+
+
+def main() -> None:
+    """CLI entry point for TensorRT export."""
+    fire.Fire(export_to_tensorrt)
+
+
+if __name__ == "__main__":
+    main()
