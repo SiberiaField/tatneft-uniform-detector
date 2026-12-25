@@ -1,0 +1,1 @@
+"""Tatneft uniform detector package."""

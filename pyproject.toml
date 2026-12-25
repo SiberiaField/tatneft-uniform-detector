@@ -1,0 +1,49 @@
+[project]
+name = "tatneft-uniform-detector"
+version = "0.1.0"
+description = "Uniform classification pipeline based on EfficientNet-B0."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "albumentations>=2.0",
+    "dvc",
+    "fire",
+    "huggingface-hub",
+    "hydra-core",
+    "lightning",
+    "matplotlib",
+    "mlflow",
+    "numpy",
+    "omegaconf",
+    "onnx",
+    "onnxruntime",
+    "opencv-python-headless",
+    "scikit-learn",
+    "torch",
+    "torchvision",
+]
+
+[project.scripts]
+tatneft-uniform = "tatneft_uniform_detector.commands:main"
+
+[project.optional-dependencies]
+tensorrt = ["tensorrt"]
+rknn = ["rknn-toolkit2"]
+
+[dependency-groups]
+dev = ["pre-commit"]
+
+[tool.black]
+line-length = 88
+target-version = ["py310", "py312"]
+
+[tool.isort]
+profile = "black"
+line_length = 88
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["tatneft_uniform_detector"]
