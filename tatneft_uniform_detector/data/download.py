@@ -1,25 +1,24 @@
 """Download dataset files from DVC or Hugging Face Hub without auth."""
-
 from pathlib import Path
 
 import fire
+from dvc.repo import Repo
 from huggingface_hub import snapshot_download
 
-DEFAULT_REPO_ID = "levgik/Tatneft-uniform"
-DEFAULT_OUTPUT_DIR = Path("data")
-DATASET_REPO_TYPE = "dataset"
-DVC_DIR = Path(".dvc")
-METADATA_FILENAME = "metadata.csv"
+from tatneft_uniform_detector.data.constants import (
+    DataConstants,
+    DownloadConstants
+)
 
 
 def _has_local_dataset(data_dir: Path) -> bool:
     """Return True if the expected dataset files already exist locally."""
-    return (data_dir / METADATA_FILENAME).is_file() or (data_dir / "train").is_dir()
+    return (data_dir / DataConstants.METADATA_FILENAME.value).is_file() or (data_dir / "train").is_dir()
 
 
 def download_data(
-    repo_id: str = DEFAULT_REPO_ID,
-    output_dir: str | Path = DEFAULT_OUTPUT_DIR,
+    repo_id: str = DownloadConstants.DEFAULT_REPO_ID.value,
+    output_dir: str | Path = DownloadConstants.DEFAULT_OUTPUT_DIR.value,
     revision: str | None = None,
 ) -> Path:
     """Download a Hugging Face dataset repository snapshot without auth.
@@ -37,7 +36,7 @@ def download_data(
 
     downloaded_path = snapshot_download(
         repo_id=repo_id,
-        repo_type=DATASET_REPO_TYPE,
+        repo_type=DownloadConstants.DATASET_REPO_TYPE.value,
         local_dir=target_dir,
         revision=revision,
         token=False,
@@ -46,8 +45,8 @@ def download_data(
 
 
 def ensure_data(
-    data_dir: str | Path = DEFAULT_OUTPUT_DIR,
-    repo_id: str = DEFAULT_REPO_ID,
+    data_dir: str | Path = DownloadConstants.DEFAULT_OUTPUT_DIR.value,
+    repo_id: str = DownloadConstants.DEFAULT_REPO_ID.value,
     use_dvc: bool = True,
 ) -> Path:
     """Ensure the dataset exists locally, pulling via DVC or Hugging Face.
@@ -65,10 +64,8 @@ def ensure_data(
     if _has_local_dataset(target_dir):
         return target_dir
 
-    if use_dvc and DVC_DIR.is_dir():
+    if use_dvc and DownloadConstants.DVC_DIR.value.is_dir():
         try:
-            from dvc.repo import Repo
-
             with Repo(".") as repo:
                 repo.pull(targets=[str(target_dir)])
         except Exception as exc:

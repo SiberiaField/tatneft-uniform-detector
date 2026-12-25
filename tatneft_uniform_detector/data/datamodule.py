@@ -11,21 +11,18 @@ import torch
 from PIL import Image
 from torch.utils.data import DataLoader, Dataset
 
-from tatneft_uniform_detector.data.download import DEFAULT_REPO_ID, ensure_data
+from tatneft_uniform_detector.constants import ClassificationConstants
+from tatneft_uniform_detector.data.constants import (
+    TransformConstants,
+    DownloadConstants,
+    DataConstants
+)
+from tatneft_uniform_detector.data.download import ensure_data
 from tatneft_uniform_detector.data.transforms import (
-    DEFAULT_GRAYSCALE_PROB,
-    DEFAULT_IMAGE_SIZE,
     build_color_val_transform,
     build_grayscale_val_transform,
     build_train_transform,
 )
-
-METADATA_FILENAME = "metadata.csv"
-CLASS_TO_LABEL = {"no_uniform": 0, "in_uniform": 1}
-IMAGE_EXTENSIONS = (".jpg", ".jpeg", ".png", ".bmp")
-DEFAULT_BATCH_SIZE = 48
-DEFAULT_NUM_WORKERS = 4
-DEFAULT_SEED = 67
 
 
 def seed_worker(worker_id: int) -> None:
@@ -75,7 +72,7 @@ def _load_samples_from_metadata(
     data_dir: Path,
 ) -> tuple[list[tuple[Path, int]], list[tuple[Path, int]]]:
     """Load train and validation sample lists from ``metadata.csv``."""
-    metadata_path = data_dir / METADATA_FILENAME
+    metadata_path = data_dir / DataConstants.METADATA_FILENAME.value
     train_samples: list[tuple[Path, int]] = []
     val_samples: list[tuple[Path, int]] = []
 
@@ -99,12 +96,12 @@ def _load_samples_from_folders(
     splits: dict[str, list[tuple[Path, int]]] = {"train": [], "val": []}
 
     for split_name, samples in splits.items():
-        for class_name, label in CLASS_TO_LABEL.items():
+        for class_name, label in ClassificationConstants.CLASS_TO_LABEL.value.items():
             class_dir = data_dir / split_name / class_name
             if not class_dir.is_dir():
                 continue
             for file_path in sorted(class_dir.iterdir()):
-                if file_path.is_file() and file_path.suffix.lower() in IMAGE_EXTENSIONS:
+                if file_path.is_file() and file_path.suffix.lower() in DataConstants.IMAGE_EXTENSIONS.value:
                     samples.append((file_path, label))
 
     return splits["train"], splits["val"]
@@ -120,12 +117,12 @@ class UniformDataModule(pl.LightningDataModule):
     def __init__(
         self,
         data_dir: str | Path = Path("data"),
-        batch_size: int = DEFAULT_BATCH_SIZE,
-        image_size: int = DEFAULT_IMAGE_SIZE,
-        num_workers: int = DEFAULT_NUM_WORKERS,
-        seed: int = DEFAULT_SEED,
-        grayscale_prob: float = DEFAULT_GRAYSCALE_PROB,
-        repo_id: str = DEFAULT_REPO_ID,
+        batch_size: int = DataConstants.DEFAULT_BATCH_SIZE.value,
+        image_size: int = ClassificationConstants.DEFAULT_IMAGE_SIZE.value,
+        num_workers: int = DataConstants.DEFAULT_NUM_WORKERS.value,
+        seed: int = DataConstants.DEFAULT_SEED.value,
+        grayscale_prob: float = TransformConstants.DEFAULT_GRAYSCALE_PROB.value,
+        repo_id: str = DownloadConstants.DEFAULT_REPO_ID.value,
         use_dvc: bool = True,
     ) -> None:
         super().__init__()
@@ -163,7 +160,7 @@ class UniformDataModule(pl.LightningDataModule):
         ):
             return
 
-        if (self.data_dir / METADATA_FILENAME).is_file():
+        if (self.data_dir / DataConstants.METADATA_FILENAME.value).is_file():
             train_samples, val_samples = _load_samples_from_metadata(self.data_dir)
         else:
             train_samples, val_samples = _load_samples_from_folders(self.data_dir)

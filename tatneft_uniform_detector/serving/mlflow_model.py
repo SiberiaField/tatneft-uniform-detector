@@ -9,11 +9,11 @@ import mlflow.pyfunc
 import pandas as pd
 from PIL import Image
 
-from tatneft_uniform_detector.infer import (
-    DEFAULT_IMAGE_SIZE,
-    DEFAULT_THRESHOLD,
-    UniformOnnxPredictor,
+from tatneft_uniform_detector.constants import (
+    InferenceConstants,
+    ClassificationConstants
 )
+from tatneft_uniform_detector.infer import UniformOnnxPredictor
 
 
 class UniformOnnxPyfuncModel(mlflow.pyfunc.PythonModel):
@@ -21,8 +21,8 @@ class UniformOnnxPyfuncModel(mlflow.pyfunc.PythonModel):
 
     def __init__(
         self,
-        image_size: int = DEFAULT_IMAGE_SIZE,
-        threshold: float = DEFAULT_THRESHOLD,
+        image_size: int = ClassificationConstants.DEFAULT_IMAGE_SIZE.value,
+        threshold: float = InferenceConstants.DEFAULT_THRESHOLD.value,
     ) -> None:
         self.image_size = image_size
         self.threshold = threshold
@@ -71,8 +71,8 @@ class UniformOnnxPyfuncModel(mlflow.pyfunc.PythonModel):
 def package_mlflow_model(
     onnx_path: str | Path,
     output_dir: str | Path,
-    threshold: float = DEFAULT_THRESHOLD,
-    image_size: int = DEFAULT_IMAGE_SIZE,
+    threshold: float = InferenceConstants.DEFAULT_THRESHOLD.value,
+    image_size: int = ClassificationConstants.DEFAULT_IMAGE_SIZE.value,
 ) -> Path:
     """Save an ONNX model as an MLflow PyFunc package for MLflow Serving."""
     source_path = Path(onnx_path)

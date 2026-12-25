@@ -7,16 +7,12 @@ import torch
 import torch.nn as nn
 from torchvision.models import EfficientNet_B0_Weights, efficientnet_b0
 
-DEFAULT_NUM_CLASSES = 1
-DEFAULT_IMAGE_SIZE = 224
-IMAGENET_MEAN_UINT8 = [123.675, 116.28, 103.53]
-IMAGENET_STD_UINT8 = [58.395, 57.12, 57.375]
-CHECKPOINT_STATE_KEYS = ("model_state_dict", "state_dict")
-LIGHTNING_PREFIX = "model."
+from tatneft_uniform_detector.constants import ClassificationConstants
+from tatneft_uniform_detector.models.constants import EfficientNetConstanst
 
 
 def build_efficientnet_b0(
-    num_classes: int = DEFAULT_NUM_CLASSES,
+    num_classes: int = ClassificationConstants.DEFAULT_NUM_CLASSES.value,
     pretrained: bool = False,
 ) -> nn.Module:
     """Create a standard EfficientNet-B0 classifier.
@@ -41,7 +37,7 @@ def build_efficientnet_b0(
 def _extract_state_dict(checkpoint: dict) -> dict[str, torch.Tensor]:
     """Extract a model state dictionary from a loaded checkpoint mapping."""
     state_dict = checkpoint
-    for key in CHECKPOINT_STATE_KEYS:
+    for key in EfficientNetConstanst.CHECKPOINT_STATE_KEYS.value:
         if key in checkpoint and isinstance(checkpoint[key], dict):
             state_dict = checkpoint[key]
             break
@@ -49,8 +45,8 @@ def _extract_state_dict(checkpoint: dict) -> dict[str, torch.Tensor]:
     if not state_dict:
         raise ValueError("Checkpoint state dictionary is empty.")
 
-    if all(key.startswith(LIGHTNING_PREFIX) for key in state_dict):
-        prefix_len = len(LIGHTNING_PREFIX)
+    if all(key.startswith(EfficientNetConstanst.LIGHTNING_PREFIX.value) for key in state_dict):
+        prefix_len = len(EfficientNetConstanst.LIGHTNING_PREFIX.value)
         state_dict = {key[prefix_len:]: value for key, value in state_dict.items()}
 
     return state_dict
@@ -58,7 +54,7 @@ def _extract_state_dict(checkpoint: dict) -> dict[str, torch.Tensor]:
 
 def load_efficientnet_b0_checkpoint(
     checkpoint_path: str | Path,
-    num_classes: int = DEFAULT_NUM_CLASSES,
+    num_classes: int = ClassificationConstants.DEFAULT_NUM_CLASSES.value,
     device: str = "cpu",
 ) -> nn.Module:
     """Load an EfficientNet-B0 model from a ``.pt`` checkpoint.

@@ -14,17 +14,18 @@ from lightning.pytorch.loggers import MLFlowLogger
 from omegaconf import DictConfig
 from torch.utils.data import DataLoader
 
+from tatneft_uniform_detector.constants import (
+    TrainConstants,
+    ClassificationConstants
+)
 from tatneft_uniform_detector.config_utils import load_config
 from tatneft_uniform_detector.data.datamodule import UniformDataModule
 from tatneft_uniform_detector.metrics import (
-    CLASS_NAMES,
     compute_classification_metrics,
     plot_classification_metrics,
     plot_training_curves,
 )
 from tatneft_uniform_detector.models.efficientnet import build_efficientnet_b0
-
-VAL_SPLITS = ("grayscale", "color")
 
 
 def get_git_commit_id() -> str:
@@ -192,7 +193,7 @@ class UniformClassifierModule(pl.LightningModule):
         split_losses: dict[str, float] = {}
         metrics_to_log: dict[str, float] = {}
 
-        for dataloader_idx, split_name in enumerate(VAL_SPLITS):
+        for dataloader_idx, split_name in enumerate(TrainConstants.VAL_SPLITS.value):
             outputs = self._val_outputs.get(dataloader_idx, [])
             if not outputs:
                 continue
@@ -212,7 +213,7 @@ class UniformClassifierModule(pl.LightningModule):
                 with_ci=(split_name == "grayscale"),
                 n_bootstraps=self.hparams.n_bootstraps,
                 random_state=self.hparams.seed,
-                class_names=CLASS_NAMES,
+                class_names=ClassificationConstants.CLASS_NAMES.value,
             )
             for metric_name, metric_value in split_metrics.items():
                 full_name = f"validation/{split_name}/{metric_name}"
@@ -327,7 +328,7 @@ def _save_final_artifacts(
     best_metrics: dict[str, float] = {}
     split_losses: list[float] = []
 
-    for split_name, loader in zip(VAL_SPLITS, val_loaders):
+    for split_name, loader in zip(TrainConstants.VAL_SPLITS.value, val_loaders):
         loss, labels, probs, preds = _evaluate_loader(
             best_module,
             loader,
@@ -340,7 +341,7 @@ def _save_final_artifacts(
             probs=probs,
             threshold=decision_threshold,
             with_ci=False,
-            class_names=CLASS_NAMES,
+            class_names=ClassificationConstants.CLASS_NAMES.value,
         )
         best_metrics[f"best_validation/{split_name}/loss"] = loss
         for metric_name, metric_value in split_metrics.items():
@@ -350,7 +351,7 @@ def _save_final_artifacts(
             labels=labels,
             preds=preds,
             probs=probs,
-            class_names=CLASS_NAMES,
+            class_names=ClassificationConstants.CLASS_NAMES.value,
             title_prefix=f"Best checkpoint — {split_name}",
         )
         plot_path = plots_dir / f"validation_{split_name}_metrics.png"

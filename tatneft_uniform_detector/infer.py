@@ -8,18 +8,17 @@ import numpy as np
 import onnxruntime as ort
 from PIL import Image
 
-CLASS_NAMES = ("no_uniform", "in_uniform")
-IMAGE_EXTENSIONS = (".jpg", ".jpeg", ".png", ".bmp", ".webp")
-IMAGENET_MEAN = np.array([0.485, 0.456, 0.406], dtype=np.float32)
-IMAGENET_STD = np.array([0.229, 0.224, 0.225], dtype=np.float32)
-DEFAULT_IMAGE_SIZE = 224
-DEFAULT_THRESHOLD = 0.5
-DEFAULT_BATCH_SIZE = 32
+from tatneft_uniform_detector.data.download import ensure_data
+from tatneft_uniform_detector.data.constants import DataConstants, DownloadConstants
+from tatneft_uniform_detector.constants import (
+    ClassificationConstants,
+    InferenceConstants
+)
 
 
 def preprocess_image(
     image: Image.Image,
-    image_size: int = DEFAULT_IMAGE_SIZE,
+    image_size: int = ClassificationConstants.DEFAULT_IMAGE_SIZE.value,
 ) -> np.ndarray:
     """Resize and normalize a PIL image to NCHW-ready CHW float32 array."""
     resized = image.convert("RGB").resize(
@@ -27,7 +26,7 @@ def preprocess_image(
         resample=Image.Resampling.BILINEAR,
     )
     array = np.asarray(resized, dtype=np.float32) / 255.0
-    normalized = (array - IMAGENET_MEAN) / IMAGENET_STD
+    normalized = (array - InferenceConstants.IMAGENET_MEAN.value) / InferenceConstants.IMAGENET_STD.value
     return np.ascontiguousarray(np.transpose(normalized, (2, 0, 1)))
 
 
@@ -45,12 +44,12 @@ def _collect_image_paths(input_path: Path) -> list[Path]:
         paths = sorted(
             path
             for path in input_path.rglob("*")
-            if path.is_file() and path.suffix.lower() in IMAGE_EXTENSIONS
+            if path.is_file() and path.suffix.lower() in DataConstants.IMAGE_EXTENSIONS.value
         )
         if not paths:
             raise ValueError(
                 f"No images found in {input_path} "
-                f"with extensions {IMAGE_EXTENSIONS}."
+                f"with extensions {DataConstants.IMAGE_EXTENSIONS.value}."
             )
         return paths
     raise FileNotFoundError(f"Input path not found: {input_path}")
@@ -62,8 +61,8 @@ class UniformOnnxPredictor:
     def __init__(
         self,
         model_path: str | Path,
-        image_size: int = DEFAULT_IMAGE_SIZE,
-        threshold: float = DEFAULT_THRESHOLD,
+        image_size: int = ClassificationConstants.DEFAULT_IMAGE_SIZE.value,
+        threshold: float = InferenceConstants.DEFAULT_THRESHOLD.value,
         use_cuda: bool = False,
     ) -> None:
         source_path = Path(model_path)
@@ -112,7 +111,7 @@ class UniformOnnxPredictor:
                 {
                     "uniform_prob": prob_float,
                     "predicted_label": label,
-                    "predicted_class": CLASS_NAMES[label],
+                    "predicted_class": ClassificationConstants.CLASS_NAMES.value[label],
                 }
             )
         return results
@@ -120,7 +119,7 @@ class UniformOnnxPredictor:
     def predict_paths(
         self,
         image_paths: list[Path],
-        batch_size: int = DEFAULT_BATCH_SIZE,
+        batch_size: int = InferenceConstants.DEFAULT_BATCH_SIZE.value,
     ) -> list[dict[str, object]]:
         """Run batched inference over a list of image paths."""
         results: list[dict[str, object]] = []
@@ -140,9 +139,9 @@ def infer(
     model_path: str | Path = "artifacts/efficientnet_b0_uniform.onnx",
     input_path: str | Path = "data/val/in_uniform",
     output_path: str | Path = "artifacts/predictions.csv",
-    image_size: int = DEFAULT_IMAGE_SIZE,
-    threshold: float = DEFAULT_THRESHOLD,
-    batch_size: int = DEFAULT_BATCH_SIZE,
+    image_size: int = ClassificationConstants.DEFAULT_IMAGE_SIZE.value,
+    threshold: float = InferenceConstants.DEFAULT_THRESHOLD.value,
+    batch_size: int = InferenceConstants.DEFAULT_BATCH_SIZE.value,
     use_cuda: bool = False,
     data_dir: str | Path | None = None,
     repo_id: str | None = None,
@@ -151,14 +150,9 @@ def infer(
     """Run ONNX inference on an image or directory and save CSV results."""
     target_input = Path(input_path)
     if not target_input.exists() and data_dir is not None:
-        from tatneft_uniform_detector.data.download import (
-            DEFAULT_REPO_ID,
-            ensure_data,
-        )
-
         ensure_data(
             data_dir=data_dir,
-            repo_id=repo_id or DEFAULT_REPO_ID,
+            repo_id=repo_id or DownloadConstants.DEFAULT_REPO_ID.value,
             use_dvc=use_dvc,
         )
 

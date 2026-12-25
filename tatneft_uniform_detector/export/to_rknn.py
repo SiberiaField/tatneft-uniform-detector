@@ -7,19 +7,9 @@ import numpy as np
 import onnxruntime as ort
 from PIL import Image
 
-from tatneft_uniform_detector.models.efficientnet import (
-    DEFAULT_IMAGE_SIZE,
-    IMAGENET_MEAN_UINT8,
-    IMAGENET_STD_UINT8,
-)
-
-TARGET_PLATFORM = "rk3588"
-FLOAT_DTYPE = "float16"
-DEFAULT_BATCH_SIZE = 1
-DEFAULT_OPTIMIZATION_LEVEL = 3
-VERIFY_SEED = 42
-VERIFY_ATOL = 1e-2
-VERIFY_RTOL = 1e-2
+from tatneft_uniform_detector.constants import ClassificationConstants
+from tatneft_uniform_detector.models.constants import EfficientNetConstanst
+from tatneft_uniform_detector.export.constants import RknnConstants
 
 
 def _check_rknn_status(return_code: int, step_name: str) -> None:
@@ -45,7 +35,7 @@ def _prepare_validation_input(
             single_image = np.asarray(resized, dtype=np.uint8)
         return np.repeat(single_image[np.newaxis, ...], batch_size, axis=0)
 
-    rng = np.random.default_rng(VERIFY_SEED)
+    rng = np.random.default_rng(RknnConstants.VERIFY_SEED.value)
     return rng.integers(
         0,
         256,
@@ -56,8 +46,8 @@ def _prepare_validation_input(
 
 def _normalize_for_onnx(sample_nhwc: np.ndarray) -> np.ndarray:
     """Apply ImageNet normalization and convert NHWC uint8 to NCHW float32."""
-    mean = np.asarray(IMAGENET_MEAN_UINT8, dtype=np.float32).reshape(1, 1, 1, 3)
-    std = np.asarray(IMAGENET_STD_UINT8, dtype=np.float32).reshape(1, 1, 1, 3)
+    mean = np.asarray(EfficientNetConstanst.IMAGENET_MEAN_UINT8.value, dtype=np.float32).reshape(1, 1, 1, 3)
+    std = np.asarray(EfficientNetConstanst.IMAGENET_STD_UINT8.value, dtype=np.float32).reshape(1, 1, 1, 3)
     normalized = (sample_nhwc.astype(np.float32) - mean) / std
     return np.ascontiguousarray(np.transpose(normalized, (0, 3, 1, 2)))
 
@@ -119,13 +109,13 @@ def _validate_rknn_model(
 def export_to_rknn(
     onnx_path: str | Path,
     output_path: str | Path,
-    image_size: int = DEFAULT_IMAGE_SIZE,
-    batch_size: int = DEFAULT_BATCH_SIZE,
-    optimization_level: int = DEFAULT_OPTIMIZATION_LEVEL,
+    image_size: int = ClassificationConstants.DEFAULT_IMAGE_SIZE.value,
+    batch_size: int = RknnConstants.DEFAULT_BATCH_SIZE.value,
+    optimization_level: int = RknnConstants.DEFAULT_OPTIMIZATION_LEVEL.value,
     verify: bool = True,
     validation_image: str | Path | None = None,
-    verify_atol: float = VERIFY_ATOL,
-    verify_rtol: float = VERIFY_RTOL,
+    verify_atol: float = RknnConstants.VERIFY_ATOL.value,
+    verify_rtol: float = RknnConstants.VERIFY_RTOL.value,
     verbose: bool = False,
 ) -> Path:
     """Convert an ONNX model to FP16 RKNN format targeting RK3588.
@@ -165,10 +155,10 @@ def export_to_rknn(
     rknn = RKNN(verbose=verbose)
     try:
         status = rknn.config(
-            mean_values=[IMAGENET_MEAN_UINT8],
-            std_values=[IMAGENET_STD_UINT8],
-            target_platform=TARGET_PLATFORM,
-            float_dtype=FLOAT_DTYPE,
+            mean_values=[EfficientNetConstanst.IMAGENET_MEAN_UINT8.value],
+            std_values=[EfficientNetConstanst.IMAGENET_STD_UINT8.value],
+            target_platform=RknnConstants.TARGET_PLATFORM.value,
+            float_dtype=RknnConstants.FLOAT_DTYPE.value,
             optimization_level=optimization_level,
         )
         _check_rknn_status(status, "config")
