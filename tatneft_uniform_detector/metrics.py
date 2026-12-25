@@ -17,20 +17,19 @@ from sklearn.metrics import (
     roc_curve,
 )
 
-CLASS_NAMES = ("no_uniform", "in_uniform")
-DEFAULT_THRESHOLD = 0.5
-DEFAULT_CONFIDENCE_LEVEL = 0.95
-DEFAULT_BOOTSTRAPS = 1000
-DEFAULT_RANDOM_STATE = 67
+from tatneft_uniform_detector.constants import (
+    ClassificationConstants,
+    MetricsConstants
+)
 
 
 def bootstrap_ci(
     y_true: np.ndarray,
     y_pred: np.ndarray,
     metric_fn: Callable[[np.ndarray, np.ndarray], float],
-    n_bootstraps: int = DEFAULT_BOOTSTRAPS,
-    confidence_level: float = DEFAULT_CONFIDENCE_LEVEL,
-    random_state: int = DEFAULT_RANDOM_STATE,
+    n_bootstraps: int = MetricsConstants.DEFAULT_BOOTSTRAPS.value,
+    confidence_level: float = MetricsConstants.DEFAULT_CONFIDENCE_LEVEL.value,
+    random_state: int = MetricsConstants.DEFAULT_RANDOM_STATE.value,
 ) -> tuple[float, float]:
     """Compute a percentile bootstrap confidence interval for a metric."""
     rng = np.random.default_rng(random_state)
@@ -82,11 +81,11 @@ def _class_metric_fn(
 def compute_classification_metrics(
     labels: np.ndarray,
     probs: np.ndarray,
-    threshold: float = DEFAULT_THRESHOLD,
+    threshold: float = MetricsConstants.DEFAULT_THRESHOLD.value,
     with_ci: bool = False,
-    n_bootstraps: int = DEFAULT_BOOTSTRAPS,
-    random_state: int = DEFAULT_RANDOM_STATE,
-    class_names: tuple[str, str] = CLASS_NAMES,
+    n_bootstraps: int = MetricsConstants.DEFAULT_BOOTSTRAPS.value,
+    random_state: int = MetricsConstants.DEFAULT_RANDOM_STATE.value,
+    class_names: tuple[str, str] = ClassificationConstants.CLASS_NAMES.value,
 ) -> dict[str, float]:
     """Compute binary classification metrics and optional bootstrap CIs."""
     y_true = np.asarray(labels, dtype=int)
@@ -237,7 +236,7 @@ def plot_classification_metrics(
     labels: np.ndarray,
     preds: np.ndarray,
     probs: np.ndarray | None = None,
-    class_names: tuple[str, str] = CLASS_NAMES,
+    class_names: tuple[str, str] = ClassificationConstants.CLASS_NAMES.value,
     title_prefix: str = "",
 ) -> Figure:
     """Create a 2x2 summary figure of binary classification diagnostics."""

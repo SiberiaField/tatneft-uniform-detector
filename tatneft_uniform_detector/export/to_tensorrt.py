@@ -4,23 +4,18 @@ from pathlib import Path
 
 import fire
 
-DEFAULT_WORKSPACE_MB = 1024
-DEFAULT_MIN_BATCH = 1
-DEFAULT_OPT_BATCH = 8
-DEFAULT_MAX_BATCH = 32
-DEFAULT_IMAGE_SIZE = 224
-BYTES_PER_MB = 1024 * 1024
+from tatneft_uniform_detector.export.constants import TensorrtConstants
 
 
 def export_to_tensorrt(
     onnx_path: str | Path,
     output_path: str | Path,
     fp16: bool = True,
-    workspace_mb: int = DEFAULT_WORKSPACE_MB,
-    min_batch: int = DEFAULT_MIN_BATCH,
-    opt_batch: int = DEFAULT_OPT_BATCH,
-    max_batch: int = DEFAULT_MAX_BATCH,
-    image_size: int = DEFAULT_IMAGE_SIZE,
+    workspace_mb: int = TensorrtConstants.DEFAULT_WORKSPACE_MB.value,
+    min_batch: int = TensorrtConstants.DEFAULT_MIN_BATCH.value,
+    opt_batch: int = TensorrtConstants.DEFAULT_OPT_BATCH.value,
+    max_batch: int = TensorrtConstants.DEFAULT_MAX_BATCH.value,
+    image_size: int = TensorrtConstants.DEFAULT_IMAGE_SIZE.value,
     verbose: bool = False,
 ) -> Path:
     """Build a serialized TensorRT engine from an ONNX model.
@@ -71,7 +66,7 @@ def export_to_tensorrt(
     config = builder.create_builder_config()
     config.set_memory_pool_limit(
         trt.MemoryPoolType.WORKSPACE,
-        workspace_mb * BYTES_PER_MB,
+        workspace_mb * TensorrtConstants.BYTES_PER_MB.value,
     )
 
     if fp16 and builder.platform_has_fast_fp16:

@@ -4,14 +4,13 @@ import albumentations as A
 import cv2
 from albumentations.pytorch import ToTensorV2
 
-DEFAULT_IMAGE_SIZE = 224
-DEFAULT_GRAYSCALE_PROB = 0.25
-BORDER_FILL_RGB = (124, 116, 104)
+from tatneft_uniform_detector.constants import ClassificationConstants
+from tatneft_uniform_detector.data.constants import TransformConstants
 
 
 def build_train_transform(
-    image_size: int = DEFAULT_IMAGE_SIZE,
-    grayscale_prob: float = DEFAULT_GRAYSCALE_PROB,
+    image_size: int = ClassificationConstants.DEFAULT_IMAGE_SIZE.value,
+    grayscale_prob: float = TransformConstants.DEFAULT_GRAYSCALE_PROB.value,
     seed: int | None = None,
 ) -> A.Compose:
     """Build the training augmentation pipeline matching the research notebook."""
@@ -25,14 +24,14 @@ def build_train_transform(
                         keep_size=False,
                         fit_output=False,
                         border_mode=cv2.BORDER_CONSTANT,
-                        fill=BORDER_FILL_RGB,
+                        fill=TransformConstants.BORDER_FILL_RGB.value,
                         p=1.0,
                     ),
                     A.OpticalDistortion(
                         distort_limit=(-0.03, 0.03),
                         mode="camera",
                         border_mode=cv2.BORDER_CONSTANT,
-                        fill=BORDER_FILL_RGB,
+                        fill=TransformConstants.BORDER_FILL_RGB.value,
                         p=1.0,
                     ),
                 ],
@@ -98,7 +97,7 @@ def build_train_transform(
                 keep_ratio=True,
                 balanced_scale=True,
                 border_mode=cv2.BORDER_CONSTANT,
-                fill=BORDER_FILL_RGB,
+                fill=TransformConstants.BORDER_FILL_RGB.value,
                 p=0.85,
             ),
             A.CoarseDropout(
@@ -118,7 +117,7 @@ def build_train_transform(
 
 
 def build_grayscale_val_transform(
-    image_size: int = DEFAULT_IMAGE_SIZE,
+    image_size: int = ClassificationConstants.DEFAULT_IMAGE_SIZE.value,
     seed: int | None = None,
 ) -> A.Compose:
     """Build the grayscale validation transform pipeline."""
@@ -134,7 +133,7 @@ def build_grayscale_val_transform(
 
 
 def build_color_val_transform(
-    image_size: int = DEFAULT_IMAGE_SIZE,
+    image_size: int = ClassificationConstants.DEFAULT_IMAGE_SIZE.value,
     seed: int | None = None,
 ) -> A.Compose:
     """Build the color validation transform pipeline."""
