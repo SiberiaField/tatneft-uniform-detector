@@ -108,7 +108,7 @@ uv run mlflow server --host 127.0.0.1 --port 8080
 
 ### Загрузка данных
 
-При запуске обучения данные подтягиваются автоматически: сначала выполняется попытка `dvc pull` через Python API, а если локальное хранилище DVC недоступно (например, на свежем клоне), датасет скачивается напрямую из Hugging Face Hub без авторизации (`token=False`).
+При запуске обучения или инференса данные подтягиваются автоматически: сначала выполняется попытка `dvc pull` через DVC Python API (`data.use_dvc=true` по умолчанию, локальный remote настроен в `.dvc/config`), а при отсутствии локального хранилища автоматически срабатывает fallback `download_data()` с загрузкой из Hugging Face Hub без авторизации (`token=False`) по зафиксированной ревизии `data.revision` из `configs/data/default.yaml`.
 
 Отдельный вызов загрузки:
 
@@ -212,7 +212,7 @@ uv run python -m tatneft_uniform_detector.commands infer \
 
 # На одном изображении
 uv run python -m tatneft_uniform_detector.commands infer \
-  infer.input_path=path/to/crop.jpg
+  infer.input_path=data/val/in_uniform/fooled_tatneft_200__20231002-NA-NA-u_b7351e8fb8_frame_00242676_id_18316_visibility_0.949_class_0.320.jpg
 ```
 
 **Формат входных данных**: RGB-изображения (`.jpg`, `.jpeg`, `.png`, `.bmp`, `.webp`), содержащие кроп человека. Пример данных находится в `data/val/in_uniform/`.
@@ -221,7 +221,7 @@ uv run python -m tatneft_uniform_detector.commands infer \
 
 ```csv
 image_path,uniform_prob,predicted_label,predicted_class
-data/val/in_uniform/fooled_tatneft_200__example.jpg,0.9412,1,in_uniform
+data/val/in_uniform/fooled_tatneft_200__20231002-NA-NA-u_b7351e8fb8_frame_00242676_id_18316_visibility_0.949_class_0.320.jpg,0.9412,1,in_uniform
 ```
 
 ### MLflow Serving
@@ -240,7 +240,7 @@ uv run mlflow models serve \
 ```bash
 curl -X POST http://127.0.0.1:5001/invocations \
   -H "Content-Type: application/json" \
-  -d '{"dataframe_records": [{"image_path": "data/val/in_uniform/fooled_tatneft_200__example.jpg"}]}'
+  -d '{"dataframe_records": [{"image_path": "data/val/in_uniform/fooled_tatneft_200__20231002-NA-NA-u_b7351e8fb8_frame_00242676_id_18316_visibility_0.949_class_0.320.jpg"}]}'
 ```
 
 Ответ содержит `uniform_prob`, `predicted_label` (`0`/`1`) и `predicted_class` (`no_uniform`/`in_uniform`).
