@@ -14,11 +14,8 @@ from lightning.pytorch.loggers import MLFlowLogger
 from omegaconf import DictConfig
 from torch.utils.data import DataLoader
 
-from tatneft_uniform_detector.constants import (
-    TrainConstants,
-    ClassificationConstants
-)
 from tatneft_uniform_detector.config_utils import load_config
+from tatneft_uniform_detector.constants import ClassificationConstants, TrainConstants
 from tatneft_uniform_detector.data.datamodule import UniformDataModule
 from tatneft_uniform_detector.metrics import (
     compute_classification_metrics,
@@ -130,6 +127,13 @@ class UniformClassifierModule(pl.LightningModule):
                 on_epoch=True,
                 prog_bar=False,
             )
+        self.log(
+            "step",
+            float(self.current_epoch + 1),
+            on_step=False,
+            on_epoch=True,
+            prog_bar=False,
+        )
 
     def training_step(
         self,
@@ -227,6 +231,7 @@ class UniformClassifierModule(pl.LightningModule):
             self._record_history("validation/combined_loss", combined_loss)
 
         if metrics_to_log:
+            metrics_to_log["step"] = float(self.current_epoch + 1)
             self.log_dict(metrics_to_log, prog_bar=False, sync_dist=False)
 
         self._val_outputs = {0: [], 1: []}
@@ -403,6 +408,7 @@ def train(
             seed=seed,
             grayscale_prob=float(cfg.data.grayscale_prob),
             repo_id=str(cfg.data.repo_id),
+            revision=cfg.data.revision,
             use_dvc=bool(cfg.data.use_dvc),
         )
 
