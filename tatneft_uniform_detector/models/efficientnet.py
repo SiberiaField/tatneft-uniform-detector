@@ -8,7 +8,7 @@ import torch.nn as nn
 from torchvision.models import EfficientNet_B0_Weights, efficientnet_b0
 
 from tatneft_uniform_detector.constants import ClassificationConstants
-from tatneft_uniform_detector.models.constants import EfficientNetConstanst
+from tatneft_uniform_detector.models.constants import EfficientNetConstants
 
 
 def build_efficientnet_b0(
@@ -37,7 +37,7 @@ def build_efficientnet_b0(
 def _extract_state_dict(checkpoint: dict) -> dict[str, torch.Tensor]:
     """Extract a model state dictionary from a loaded checkpoint mapping."""
     state_dict = checkpoint
-    for key in EfficientNetConstanst.CHECKPOINT_STATE_KEYS.value:
+    for key in EfficientNetConstants.CHECKPOINT_STATE_KEYS.value:
         if key in checkpoint and isinstance(checkpoint[key], dict):
             state_dict = checkpoint[key]
             break
@@ -45,8 +45,11 @@ def _extract_state_dict(checkpoint: dict) -> dict[str, torch.Tensor]:
     if not state_dict:
         raise ValueError("Checkpoint state dictionary is empty.")
 
-    if all(key.startswith(EfficientNetConstanst.LIGHTNING_PREFIX.value) for key in state_dict):
-        prefix_len = len(EfficientNetConstanst.LIGHTNING_PREFIX.value)
+    if all(
+        key.startswith(EfficientNetConstants.LIGHTNING_PREFIX.value)
+        for key in state_dict
+    ):
+        prefix_len = len(EfficientNetConstants.LIGHTNING_PREFIX.value)
         state_dict = {key[prefix_len:]: value for key, value in state_dict.items()}
 
     return state_dict

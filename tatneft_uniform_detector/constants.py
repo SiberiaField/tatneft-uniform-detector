@@ -1,7 +1,5 @@
-import numpy as np
-
-from pathlib import Path
 from enum import Enum
+from pathlib import Path
 
 
 class ClassificationConstants(Enum):
@@ -16,8 +14,8 @@ class TrainConstants(Enum):
 
 
 class InferenceConstants(Enum):
-    IMAGENET_MEAN = np.array([0.485, 0.456, 0.406], dtype=np.float32)
-    IMAGENET_STD = np.array([0.229, 0.224, 0.225], dtype=np.float32)
+    IMAGENET_MEAN = (0.485, 0.456, 0.406)
+    IMAGENET_STD = (0.229, 0.224, 0.225)
     DEFAULT_THRESHOLD = 0.5
     DEFAULT_BATCH_SIZE = 32
 
@@ -29,6 +27,6 @@ class MetricsConstants(Enum):
     DEFAULT_RANDOM_STATE = 67
 
 
-class ConfigConstanst(Enum):
+class ConfigConstants(Enum):
     DEFAULT_CONFIG_DIR = Path(__file__).resolve().parent.parent / "configs"
     DEFAULT_CONFIG_NAME = "config"

@@ -2,8 +2,8 @@
 
 import base64
 import io
-from pathlib import Path
 import shutil
+from pathlib import Path
 
 import fire
 import mlflow.pyfunc
@@ -11,8 +11,8 @@ import pandas as pd
 from PIL import Image
 
 from tatneft_uniform_detector.constants import (
+    ClassificationConstants,
     InferenceConstants,
-    ClassificationConstants
 )
 from tatneft_uniform_detector.infer import UniformOnnxPredictor
 
