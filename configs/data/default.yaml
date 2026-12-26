@@ -1,4 +1,5 @@
 repo_id: levgik/Tatneft-uniform
+revision: 25e01941525bc8d10b23bbad4ee000fc4796eb40
 data_dir: data
 batch_size: 48
 image_size: 224

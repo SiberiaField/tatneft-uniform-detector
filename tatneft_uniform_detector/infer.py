@@ -8,12 +8,12 @@ import numpy as np
 import onnxruntime as ort
 from PIL import Image
 
-from tatneft_uniform_detector.data.download import ensure_data
-from tatneft_uniform_detector.data.constants import DataConstants, DownloadConstants
 from tatneft_uniform_detector.constants import (
     ClassificationConstants,
-    InferenceConstants
+    InferenceConstants,
 )
+from tatneft_uniform_detector.data.constants import DataConstants, DownloadConstants
+from tatneft_uniform_detector.data.download import ensure_data
 
 
 def preprocess_image(
@@ -26,7 +26,9 @@ def preprocess_image(
         resample=Image.Resampling.BILINEAR,
     )
     array = np.asarray(resized, dtype=np.float32) / 255.0
-    normalized = (array - InferenceConstants.IMAGENET_MEAN.value) / InferenceConstants.IMAGENET_STD.value
+    mean = np.asarray(InferenceConstants.IMAGENET_MEAN.value, dtype=np.float32)
+    std = np.asarray(InferenceConstants.IMAGENET_STD.value, dtype=np.float32)
+    normalized = (array - mean) / std
     return np.ascontiguousarray(np.transpose(normalized, (2, 0, 1)))
 
 
@@ -44,7 +46,8 @@ def _collect_image_paths(input_path: Path) -> list[Path]:
         paths = sorted(
             path
             for path in input_path.rglob("*")
-            if path.is_file() and path.suffix.lower() in DataConstants.IMAGE_EXTENSIONS.value
+            if path.is_file()
+            and path.suffix.lower() in DataConstants.IMAGE_EXTENSIONS.value
         )
         if not paths:
             raise ValueError(
@@ -145,6 +148,7 @@ def infer(
     use_cuda: bool = False,
     data_dir: str | Path | None = None,
     repo_id: str | None = None,
+    revision: str | None = None,
     use_dvc: bool = True,
 ) -> list[dict[str, object]]:
     """Run ONNX inference on an image or directory and save CSV results."""
@@ -153,6 +157,7 @@ def infer(
         ensure_data(
             data_dir=data_dir,
             repo_id=repo_id or DownloadConstants.DEFAULT_REPO_ID.value,
+            revision=revision or DownloadConstants.DEFAULT_REVISION.value,
             use_dvc=use_dvc,
         )
 

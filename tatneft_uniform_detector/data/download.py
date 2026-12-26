@@ -1,25 +1,25 @@
 """Download dataset files from DVC or Hugging Face Hub without auth."""
+
 from pathlib import Path
 
 import fire
 from dvc.repo import Repo
 from huggingface_hub import snapshot_download
 
-from tatneft_uniform_detector.data.constants import (
-    DataConstants,
-    DownloadConstants
-)
+from tatneft_uniform_detector.data.constants import DataConstants, DownloadConstants
 
 
 def _has_local_dataset(data_dir: Path) -> bool:
     """Return True if the expected dataset files already exist locally."""
-    return (data_dir / DataConstants.METADATA_FILENAME.value).is_file() or (data_dir / "train").is_dir()
+    return (data_dir / DataConstants.METADATA_FILENAME.value).is_file() or (
+        data_dir / "train"
+    ).is_dir()
 
 
 def download_data(
     repo_id: str = DownloadConstants.DEFAULT_REPO_ID.value,
     output_dir: str | Path = DownloadConstants.DEFAULT_OUTPUT_DIR.value,
-    revision: str | None = None,
+    revision: str | None = DownloadConstants.DEFAULT_REVISION.value,
 ) -> Path:
     """Download a Hugging Face dataset repository snapshot without auth.
 
@@ -47,13 +47,15 @@ def download_data(
 def ensure_data(
     data_dir: str | Path = DownloadConstants.DEFAULT_OUTPUT_DIR.value,
     repo_id: str = DownloadConstants.DEFAULT_REPO_ID.value,
+    revision: str | None = DownloadConstants.DEFAULT_REVISION.value,
     use_dvc: bool = True,
 ) -> Path:
     """Ensure the dataset exists locally, pulling via DVC or Hugging Face.
 
     Args:
         data_dir: Target local directory for the dataset.
-        repo_id: Fallback Hugging Face dataset identifier.
+        repo_id: Hugging Face dataset identifier.
+        revision: Pinned Hugging Face branch name, tag, or commit hash.
         use_dvc: Attempt ``dvc pull`` via the DVC Python API before falling
             back to Hugging Face Hub.
 
@@ -74,7 +76,7 @@ def ensure_data(
     if _has_local_dataset(target_dir):
         return target_dir
 
-    return download_data(repo_id=repo_id, output_dir=target_dir)
+    return download_data(repo_id=repo_id, output_dir=target_dir, revision=revision)
 
 
 def main() -> None:
