@@ -19,7 +19,7 @@ from sklearn.metrics import (
 
 from tatneft_uniform_detector.constants import (
     ClassificationConstants,
-    MetricsConstants
+    MetricsConstants,
 )
 
 
