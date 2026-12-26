@@ -3,6 +3,7 @@
 import base64
 import io
 from pathlib import Path
+import shutil
 
 import fire
 import mlflow.pyfunc
@@ -81,8 +82,6 @@ def package_mlflow_model(
 
     target_dir = Path(output_dir)
     if target_dir.exists():
-        import shutil
-
         shutil.rmtree(target_dir)
 
     pyfunc_model = UniformOnnxPyfuncModel(
