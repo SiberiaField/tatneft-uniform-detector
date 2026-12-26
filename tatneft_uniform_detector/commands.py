@@ -18,6 +18,7 @@ class Commands:
         return ensure_data(
             data_dir=cfg.data.data_dir,
             repo_id=str(cfg.data.repo_id),
+            revision=cfg.data.revision,
             use_dvc=bool(cfg.data.use_dvc),
         )
 
@@ -43,6 +44,7 @@ class Commands:
             use_cuda=bool(cfg.infer.use_cuda),
             data_dir=cfg.data.data_dir,
             repo_id=str(cfg.data.repo_id),
+            revision=cfg.data.revision,
             use_dvc=bool(cfg.data.use_dvc),
         )
 

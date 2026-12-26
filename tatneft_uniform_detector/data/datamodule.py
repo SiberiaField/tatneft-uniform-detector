@@ -13,9 +13,9 @@ from torch.utils.data import DataLoader, Dataset
 
 from tatneft_uniform_detector.constants import ClassificationConstants
 from tatneft_uniform_detector.data.constants import (
-    TransformConstants,
+    DataConstants,
     DownloadConstants,
-    DataConstants
+    TransformConstants,
 )
 from tatneft_uniform_detector.data.download import ensure_data
 from tatneft_uniform_detector.data.transforms import (
@@ -101,7 +101,10 @@ def _load_samples_from_folders(
             if not class_dir.is_dir():
                 continue
             for file_path in sorted(class_dir.iterdir()):
-                if file_path.is_file() and file_path.suffix.lower() in DataConstants.IMAGE_EXTENSIONS.value:
+                if (
+                    file_path.is_file()
+                    and file_path.suffix.lower() in DataConstants.IMAGE_EXTENSIONS.value
+                ):
                     samples.append((file_path, label))
 
     return splits["train"], splits["val"]
@@ -123,6 +126,7 @@ class UniformDataModule(pl.LightningDataModule):
         seed: int = DataConstants.DEFAULT_SEED.value,
         grayscale_prob: float = TransformConstants.DEFAULT_GRAYSCALE_PROB.value,
         repo_id: str = DownloadConstants.DEFAULT_REPO_ID.value,
+        revision: str | None = DownloadConstants.DEFAULT_REVISION.value,
         use_dvc: bool = True,
     ) -> None:
         super().__init__()
@@ -133,6 +137,7 @@ class UniformDataModule(pl.LightningDataModule):
         self.seed = seed
         self.grayscale_prob = grayscale_prob
         self.repo_id = repo_id
+        self.revision = revision
         self.use_dvc = use_dvc
 
         self.pos_weight = 1.0
@@ -147,6 +152,7 @@ class UniformDataModule(pl.LightningDataModule):
         ensure_data(
             data_dir=self.data_dir,
             repo_id=self.repo_id,
+            revision=self.revision,
             use_dvc=self.use_dvc,
         )
 
