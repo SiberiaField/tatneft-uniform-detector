@@ -109,15 +109,19 @@ EfficientNetB0 с весами ImageNet.
 ├── tatneft_uniform_detector/
 │   ├── commands.py                 # Единая CLI-точка входа (Fire + Hydra)
 │   ├── config_utils.py             # Загрузка конфига через Hydra Compose API
+│   ├── constants.py                # Общие константы проекта
 │   ├── data/
+│   │   ├── constants.py            # Константы модуля работы с данными
 │   │   ├── datamodule.py           # UniformCropDataset и UniformDataModule
 │   │   ├── download.py             # Загрузка через DVC / Hugging Face Hub
 │   │   └── transforms.py           # Аугментации Albumentations
 │   ├── export/
+│   │   ├── constants.py            # Константы экспорта моделей
 │   │   ├── to_onnx.py              # Экспорт .pt -> .onnx с верификацией
 │   │   ├── to_rknn.py              # Экспорт .onnx -> .rknn (RK3588, FP16)
 │   │   └── to_tensorrt.py          # Экспорт .onnx -> .engine (TensorRT)
 │   ├── models/
+│   │   ├── constants.py            # Константы моделей и архитектур
 │   │   └── efficientnet.py         # Билдер и загрузчик EfficientNet-B0
 │   ├── serving/
 │   │   └── mlflow_model.py         # Упаковка ONNX-модели для MLflow Serving
