@@ -14,7 +14,6 @@ from tatneft_uniform_detector.export.constants import OnnxConstants
 from tatneft_uniform_detector.models.efficientnet import load_efficientnet_b0_checkpoint
 
 
-
 def _verify_onnx_model(
     model: torch.nn.Module,
     onnx_path: Path,
@@ -22,6 +21,7 @@ def _verify_onnx_model(
 ) -> None:
     """Validate ONNX graph and check numerical parity against PyTorch."""
     onnx.checker.check_model(str(onnx_path))
+    print(f"ONNX graph check passed: {onnx_path}")
 
     with torch.inference_mode():
         torch_output = model(dummy_input).cpu().numpy()
@@ -46,6 +46,12 @@ def _verify_onnx_model(
             f"ONNX numerical check failed for {onnx_path}: "
             f"max_abs_diff={max_abs_diff:.6e}"
         )
+    print(
+        f"ONNX numerical parity passed (PyTorch vs ONNX Runtime): "
+        f"max_abs_diff={max_abs_diff:.6e} "
+        f"(atol={OnnxConstants.VERIFY_ATOL.value}, "
+        f"rtol={OnnxConstants.VERIFY_RTOL.value})"
+    )
 
 
 def export_to_onnx(
@@ -111,6 +117,10 @@ def export_to_onnx(
         dummy_input,
         str(target_path),
         **export_kwargs,
+    )
+    print(
+        f"Exported ONNX model to {target_path} "
+        f"(opset={opset_version}, dynamic_batch={dynamic_batch})"
     )
 
     if verify:

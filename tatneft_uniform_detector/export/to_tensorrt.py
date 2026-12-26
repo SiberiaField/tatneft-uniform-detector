@@ -52,7 +52,14 @@ def export_to_tensorrt(
     severity = trt.Logger.VERBOSE if verbose else trt.Logger.WARNING
     logger = trt.Logger(severity)
     builder = trt.Builder(logger)
-    network_flags = 1 << int(trt.NetworkDefinitionCreationFlag.EXPLICIT_BATCH)
+    explicit_batch_flag = getattr(
+        trt.NetworkDefinitionCreationFlag,
+        "EXPLICIT_BATCH",
+        None,
+    )
+    network_flags = (
+        1 << int(explicit_batch_flag) if explicit_batch_flag is not None else 0
+    )
     network = builder.create_network(network_flags)
     parser = trt.OnnxParser(network, logger)
 
@@ -69,8 +76,15 @@ def export_to_tensorrt(
         workspace_mb * TensorrtConstants.BYTES_PER_MB.value,
     )
 
-    if fp16 and builder.platform_has_fast_fp16:
-        config.set_flag(trt.BuilderFlag.FP16)
+    fp16_flag = getattr(trt.BuilderFlag, "FP16", None)
+    if fp16:
+        if fp16_flag is not None and getattr(builder, "platform_has_fast_fp16", True):
+            config.set_flag(fp16_flag)
+        elif fp16_flag is None:
+            print(
+                f"BuilderFlag.FP16 is not available in TensorRT {trt.__version__}; "
+                "building with default precision."
+            )
 
     input_tensor = network.get_input(0)
     if input_tensor.shape[0] == -1:
@@ -88,6 +102,7 @@ def export_to_tensorrt(
         )
 
     target_path.write_bytes(bytes(serialized_engine))
+    print(f"Exported TensorRT engine to {target_path}")
     return target_path
 
 
